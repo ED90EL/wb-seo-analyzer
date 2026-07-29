@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>WB SEO Analyzer</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 25px 15px;
+    background: #f4f5f7;
+    font-family: Arial, sans-serif;
+    color: #111;
+}
+
+.container {
+    max-width: 700px;
+    margin: auto;
+    background: white;
+    padding: 35px;
+    border-radius: 25px;
+}
+
+h1 {
+    font-size: 38px;
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    font-size: 20px;
+    margin-bottom: 30px;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin-top: 22px;
+    margin-bottom: 8px;
+}
+
+input,
+textarea {
+    width: 100%;
+    padding: 17px;
+    font-size: 18px;
+    border: 1px solid #999;
+    border-radius: 8px;
+}
+
+textarea {
+    min-height: 180px;
+    resize: vertical;
+}
+
+button {
+    width: 100%;
+    padding: 18px;
+    margin-top: 15px;
+    border: 0;
+    border-radius: 8px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.primary {
+    background: #111;
+    color: white;
+}
+
+.secondary {
+    background: #e9e9e9;
+    color: #111;
+}
+
+.card {
+    background: #f5f5f7;
+    padding: 25px;
+    border-radius: 18px;
+    margin-top: 30px;
+}
+
+.hidden {
+    display: none;
+}
+
+.row {
+    margin: 12px 0;
+    line-height: 1.5;
+}
+
+.score {
+    font-size: 32px;
+    font-weight: bold;
+}
+
+.good {
+    color: #16803c;
+}
+
+.warning {
+    color: #a15c00;
+}
+
+.error {
+    color: #b00020;
+    font-weight: bold;
+}
+
+.keyword-box {
+    padding: 12px;
+    margin-top: 10px;
+    background: white;
+    border-radius: 8px;
+    line-height: 1.6;
+}
+
+#seoDescription {
+    min-height: 230px;
+}
+
+@media (max-width: 600px) {
+    .container {
+        padding: 25px 20px;
+    }
+
+    h1 {
+        font-size: 31px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>WB SEO Analyzer</h1>
+
+<div class="subtitle">
+Анализ карточки и генератор SEO-описания
+</div>
+
+<label for="article">Артикул Wildberries</label>
+
+<input
+    id="article"
+    type="text"
+    inputmode="numeric"
+    placeholder="Введите артикул"
+>
+
+<button class="primary" onclick="analyzeProduct()">
+АНАЛИЗИРОВАТЬ
+</button>
+
+
+<div id="productCard" class="card hidden">
+
+<h2>Данные товара</h2>
+
+<div class="row">
+    <b>Артикул:</b>
+    <span id="pArticle"></span>
+</div>
+
+<div class="row">
+    <b>Название:</b>
+    <span id="pName"></span>
+</div>
+
+<div class="row">
+    <b>Бренд:</b>
+    <span id="pBrand"></span>
+</div>
+
+<div class="row">
+    <b>Рейтинг:</b>
+    <span id="pRating"></span>
+</div>
+
+<div class="row">
+    <b>Отзывы:</b>
+    <span id="pFeedbacks"></span>
+</div>
+
+<div class="row">
+    <b>Цена:</b>
+    <span id="pPrice"></span>
+</div>
+
+</div>
+
+
+<div id="seoBlock" class="card">
+
+<h2>SEO-генератор</h2>
+
+<p>
+Введите ключевые фразы через запятую
+или каждую с новой строки.
+</p>
+
+<textarea
+    id="keywords"
+    placeholder="Введите ключевые фразы для этого товара..."
+></textarea>
+
+<button class="primary" onclick="generateSEO()">
+СОЗДАТЬ SEO-ОПИСАНИЕ
+</button>
+
+</div>
+
+
+<div id="seoResult" class="card hidden">
+
+<h2>Результат SEO</h2>
+
+<div class="row">
+    <b>SEO оценка:</b>
+    <span id="score" class="score"></span>
+</div>
+
+<div class="row">
+    Покрытие ключевых слов:
+    <b><span id="coverage"></span>%</b>
+</div>
+
+<div class="row">
+    Всего ключевых фраз:
+    <b><span id="keywordsCount"></span></b>
+</div>
+
+<div class="row">
+    Длина описания:
+    <b><span id="descriptionLength"></span></b>
+    символов
+</div>
+
+
+<h3>SEO-описание</h3>
+
+<textarea id="seoDescription"></textarea>
+
+<button class="secondary" onclick="copySEO()">
+КОПИРОВАТЬ ОПИСАНИЕ
+</button>
+
+
+<h3>Использованные ключи</h3>
+
+<div id="usedKeywords" class="keyword-box"></div>
+
+
+<h3>Неиспользованные ключи</h3>
+
+<div id="unusedKeywords" class="keyword-box"></div>
+
+
+<p id="seoNote"></p>
+
+</div>
+
+
+<div id="message" class="card hidden"></div>
+
+</div>
+
+
+<script>
+
+let currentProduct = null;
+
+
+function showMessage(text, error = false) {
+
+    const box = document.getElementById("message");
+
+    box.classList.remove("hidden");
+
+    box.innerHTML = error
+        ? '<div class="error">' + text + '</div>'
+        : text;
+}
+
+
+function hideMessage() {
+
+    document
+        .getElementById("message")
+        .classList.add("hidden");
+}
+
+
+async function analyzeProduct() {
+
+    hideMessage();
+
+    const article =
+        document.getElementById("article")
+        .value
+        .trim();
+
+    if (!article) {
+        showMessage("Введите артикул товара.", true);
+        return;
+    }
+
+    showMessage("Получаем данные Wildberries...");
+
+    try {
+
+        const response = await fetch(
+            "/api/product?article=" +
+            encodeURIComponent(article)
+        );
+
+        const data = await response.json();
+
+        if (!data.ok) {
+            showMessage(data.error || "Ошибка анализа.", true);
+            return;
+        }
+
+        currentProduct = data;
+
+        document.getElementById("pArticle").textContent =
+            data.article || "-";
+
+        document.getElementById("pName").textContent =
+            data.name || "-";
+
+        document.getElementById("pBrand").textContent =
+            data.brand || "-";
+
+        document.getElementById("pRating").textContent =
+            data.rating ?? "-";
+
+        document.getElementById("pFeedbacks").textContent =
+            data.feedbacks ?? "-";
+
+        document.getElementById("pPrice").textContent =
+            data.price ?? "-";
+
+        document
+            .getElementById("productCard")
+            .classList.remove("hidden");
+
+        document
+            .getElementById("seoBlock")
+            .classList.remove("hidden");
+
+        const seo = data.seo || {};
+        const kws = Array.isArray(seo.keywords) ? seo.keywords : [];
+        document.getElementById("score").textContent = (seo.score ?? 0) + "/100";
+        document.getElementById("keywordsCount").textContent = kws.length;
+        document.getElementById("coverage").textContent = kws.length ? "100" : "0";
+        document.getElementById("descriptionLength").textContent = "0";
+        document.getElementById("seoDescription").value = "";
+        document.getElementById("usedKeywords").textContent = kws.length ? kws.join(", ") : "Ключевые слова не найдены";
+        document.getElementById("unusedKeywords").textContent = "";
+        document.getElementById("seoNote").textContent = seo.note || "";
+        document.getElementById("seoResult").classList.remove("hidden");
+
+        hideMessage();
+
+    } catch (error) {
+
+        showMessage(
+            "Ошибка соединения: " + error.message,
+            true
+        );
+    }
+}
+
+
+async function generateSEO() {
+
+    hideMessage();
+
+
+    const keywords =
+        document.getElementById("keywords")
+        .value
+        .trim();
+
+    if (!keywords) {
+        showMessage(
+            "Введите ключевые слова.",
+            true
+        );
+        return;
+    }
+
+    showMessage("Создаём SEO-описание...");
+
+    try {
+
+        const response = await fetch(
+            "/api/generate-seo",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    name: currentProduct?.name || keywords.split(/[\n,]+/)[0].trim(),
+                    keywords: keywords
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!data.ok) {
+            showMessage(
+                data.error || "Ошибка генерации.",
+                true
+            );
+            return;
+        }
+
+        document.getElementById("score").textContent =
+            data.score + "/100";
+
+        const scoreElement =
+            document.getElementById("score");
+
+        scoreElement.className =
+            "score " +
+            (data.score >= 80 ? "good" : "warning");
+
+
+        document.getElementById("coverage").textContent =
+            data.coverage;
+
+        document.getElementById("keywordsCount").textContent =
+            data.keywords_count;
+
+        document.getElementById("descriptionLength").textContent =
+            (data.length ?? 0);
+
+        document.getElementById("seoDescription").value =
+            data.description;
+
+
+        document.getElementById("usedKeywords").textContent =
+            (data.used || []).length
+                ? data.used.join(", ")
+                : "Нет";
+
+
+        document.getElementById("unusedKeywords").textContent =
+            (data.unused || []).length
+                ? data.unused.join(", ")
+                : "Нет";
+
+
+        document.getElementById("seoNote").textContent =
+            data.note || "";
+
+
+        document
+            .getElementById("seoResult")
+            .classList.remove("hidden");
+
+        hideMessage();
+
+        document
+            .getElementById("seoResult")
+            .scrollIntoView({
+                behavior: "smooth"
+            });
+
+    } catch (error) {
+
+        showMessage(
+            "Ошибка соединения: " + error.message,
+            true
+        );
+    }
+}
+
+
+async function copySEO() {
+
+    const text =
+        document.getElementById("seoDescription").value;
+
+    if (!text) {
+        return;
+    }
+
+    try {
+
+        await navigator.clipboard.writeText(text);
+
+        showMessage(
+            "SEO-описание скопировано."
+        );
+
+    } catch (error) {
+
+        const area =
+            document.getElementById("seoDescription");
+
+        area.select();
+
+        document.execCommand("copy");
+
+        showMessage(
+            "SEO-описание скопировано."
+        );
+    }
+}
+
+</script>
+
+</body>
+</html>
