@@ -33,8 +33,8 @@ def generate_seo(name, keywords):
 
     product = (name or keywords[0]).strip()
 
-    main = keywords[:4]
-    extra = keywords[4:8]
+    main = keywords[:15]
+    extra = keywords[15:40]
 
     text = (
         f"{product} — практичный аксессуар для повседневного использования. "
@@ -59,5 +59,16 @@ def generate_seo(name, keywords):
         "used": keywords,
         "unused": [],
         "note": "",
-        "length": len(text)
+        "length": len(text),
+        "keywords_count": len(keywords),
+        "coverage": 100 if keywords else 0,
+        "seo_score": min(
+            (20 if len(keywords) >= 5 else 0) +
+            (20 if len(keywords) >= 15 else 0) +
+            (15 if len(keywords) >= 25 else 0) +
+            (15 if len(text) >= 300 else 0) +
+            (15 if len(text) >= 500 else 0) +
+            (15 if len(product) >= 10 else 0),
+            100
+        )
     }

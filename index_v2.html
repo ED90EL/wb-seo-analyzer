@@ -207,10 +207,7 @@ button {
 или каждую с новой строки.
 </p>
 
-<textarea
-    id="keywords"
-    placeholder="Введите ключевые фразы для этого товара..."
-></textarea>
+<p><b>Рекомендуемые ключевые слова:</b></p><div id="keywordSuggestions"></div><textarea id="keywords" placeholder="Введите ключевые фразы для этого товара..."></textarea>
 
 <button class="primary" onclick="generateSEO()">
 СОЗДАТЬ SEO-ОПИСАНИЕ
@@ -386,10 +383,13 @@ async function generateSEO() {
     hideMessage();
 
 
-    const keywords =
-        document.getElementById("keywords")
-        .value
-        .trim();
+    const selectedKeywords = Array.from(
+        document.querySelectorAll(".keywordCheck:checked")
+    ).map(cb => cb.value);
+
+    const keywords = selectedKeywords.length
+        ? selectedKeywords.join(", ")
+        : document.getElementById("keywords").value.trim();
 
     if (!keywords) {
         showMessage(
@@ -430,21 +430,21 @@ async function generateSEO() {
         }
 
         document.getElementById("score").textContent =
-            data.score + "/100";
+            (data.seo_score ?? 0) + "/100";
 
         const scoreElement =
             document.getElementById("score");
 
         scoreElement.className =
             "score " +
-            (data.score >= 80 ? "good" : "warning");
+            ((data.seo_score ?? 0) >= 80 ? "good" : "warning");
 
 
         document.getElementById("coverage").textContent =
-            data.coverage;
+            (data.keywords || []).length ? "100" : "0";
 
         document.getElementById("keywordsCount").textContent =
-            data.keywords_count;
+            (data.keywords || []).length;
 
         document.getElementById("descriptionLength").textContent =
             (data.length ?? 0);
@@ -527,3 +527,5 @@ async function copySEO() {
 
 </body>
 </html>
+0
+
